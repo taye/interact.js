@@ -114,7 +114,7 @@ certain CSS selector or is a specific element.
 ```javascript
 interact('.item')
   .draggable({
-    // don't drag from textarea elments
+    // don't drag from textarea elements
     ignoreFrom: 'textarea',
   });
 ```
