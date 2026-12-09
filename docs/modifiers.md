@@ -41,5 +41,5 @@ setting their `endOnly` option to `true`. When an `endOnly` modifier is used
 with an action that has `inertia` enabled, the event coordinates will be
 smoothly moved from the up coords to the modified coords.
 
-interact.js comes with a vew different types of modifiers for
+interact.js comes with a few different types of modifiers for
 [snapping](/docs/snapping) and [restricting](/docs/restriction) elements.
