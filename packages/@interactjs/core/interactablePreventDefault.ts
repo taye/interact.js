@@ -1,5 +1,6 @@
 import { matchesSelector, nodeContains } from '@interactjs/utils/domUtils'
 import is from '@interactjs/utils/is'
+import { getEventTargets } from '@interactjs/utils/pointerUtils'
 import { getWindow } from '@interactjs/utils/window'
 
 import type { Interactable } from '@interactjs/core/Interactable'
@@ -24,7 +25,7 @@ declare module '@interactjs/core/Interactable' {
      * @returns The current setting or this Interactable
      */
     preventDefault(newValue?: PreventDefaultValue): PreventDefaultValue | this
-    checkAndPreventDefault(event: Event): void
+    checkAndPreventDefault(event: Event, eventTarget?: EventTarget): void
   }
 }
 
@@ -42,7 +43,12 @@ const preventDefault = function preventDefault(this: Interactable, newValue?: Pr
   return this.options.preventDefault
 } as Interactable['preventDefault']
 
-function checkAndPreventDefault(interactable: Interactable, scope: Scope, event: Event) {
+function checkAndPreventDefault(
+  interactable: Interactable,
+  scope: Scope,
+  event: Event,
+  eventTarget: EventTarget,
+) {
   const setting = interactable.options.preventDefault
 
   if (setting === 'never') return
@@ -73,8 +79,8 @@ function checkAndPreventDefault(interactable: Interactable, scope: Scope, event:
 
   // don't preventDefault on editable elements
   if (
-    is.element(event.target) &&
-    matchesSelector(event.target, 'input,select,textarea,[contenteditable=true],[contenteditable=true] *')
+    is.element(eventTarget) &&
+    matchesSelector(eventTarget, 'input,select,textarea,[contenteditable=true],[contenteditable=true] *')
   ) {
     return
   }
@@ -93,20 +99,22 @@ export function install(scope: Scope) {
 
   Interactable.prototype.preventDefault = preventDefault
 
-  Interactable.prototype.checkAndPreventDefault = function (event) {
-    return checkAndPreventDefault(this, scope, event)
+  Interactable.prototype.checkAndPreventDefault = function (event, eventTarget = event.target) {
+    return checkAndPreventDefault(this, scope, event, eventTarget)
   }
 
   // prevent native HTML5 drag on interact.js target elements
   scope.interactions.docEvents.push({
     type: 'dragstart',
     listener(event) {
+      const [eventTarget] = getEventTargets(event)
+
       for (const interaction of scope.interactions.list) {
         if (
           interaction.element &&
-          (interaction.element === event.target || nodeContains(interaction.element, event.target))
+          (interaction.element === eventTarget || nodeContains(interaction.element, eventTarget))
         ) {
-          interaction.interactable.checkAndPreventDefault(event)
+          interaction.interactable.checkAndPreventDefault(event, eventTarget)
           return
         }
       }
