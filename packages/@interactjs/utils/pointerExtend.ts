@@ -7,7 +7,12 @@ export default function pointerExtend<T>(dest: Partial<T & { __set?: Partial<T> 
     // skip deprecated prefixed properties
     if (VENDOR_PREFIXES.some((prefix) => prop.indexOf(prefix) === 0)) continue
 
-    if (typeof dest[prop] !== 'function' && prop !== '__set') {
+    // replace props from an earlier source, but keep dest's own methods
+    const isExtended = !!Object.getOwnPropertyDescriptor(dest, prop)?.get
+
+    if ((isExtended || typeof dest[prop] !== 'function') && prop !== '__set') {
+      delete dest.__set[prop]
+
       Object.defineProperty(dest, prop, {
         get() {
           if (prop in dest.__set) return dest.__set[prop]
